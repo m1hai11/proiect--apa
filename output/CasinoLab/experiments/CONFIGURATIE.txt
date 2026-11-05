@@ -1,0 +1,20 @@
+Experiment: trei algoritmi de sortare pentru rezultate nete sintetice
+Data: 2026-11-04 (Europe/Chisinau)
+Sistem: macOS 26.6.2, build 25G83, arm64
+Compilator: Apple clang 21.0.0 (clang-2100.1.1.101)
+Target: arm64-apple-darwin25.6.0
+Model procesor: indisponibil prin interogarea permisă în mediul de execuție
+Opțiuni: -std=c++17 -O2 -Wall -Wextra -Wpedantic
+Seed: 42
+Dimensiuni: 250,1000,4000
+Distribuții: aleator, ordonat, invers
+Repetări cronometrate: 5 per combinație
+Încălziri: 1 per combinație
+Raportare: mediana în microsecunde; comparații numărate separat
+Copiere intrare și validare: excluse din intervalul cronometrat
+Alocarea internă Merge Sort: inclusă în intervalul cronometrat
+Cronometru: std::chrono::steady_clock
+Rezultate: benchmark_results.csv (27 înregistrări)
+Validare: fiecare sortare egală cu referința std::sort
+Teste dedicate: toate au trecut; 567 verificări sortare plus contoare,
+  repetabilitate, structură rezultate, timpi finiți și eroare export.

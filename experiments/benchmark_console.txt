@@ -1,0 +1,42 @@
+Seed: 42. Cinci repetări, o încălzire.
+
+Compararea a trei algoritmi de sortare
+Aceleași date pentru fiecare algoritm; 5 repetări, timp median.
+Timp în microsecunde. Comparațiile sunt numărate într-o rulare separată.
+
+Algoritm         Date              n   Mediană µs      Comparații
+--------------------------------------------------------------------
+Insertion Sort   aleator         250         11.500            15553
+Merge Sort       aleator         250          7.625             1679
+Heap Sort        aleator         250          5.084             3224
+Insertion Sort   ordonat         250          0.292              249
+Merge Sort       ordonat         250          7.208              983
+Heap Sort        ordonat         250          6.917             3363
+Insertion Sort   invers          250         32.250            31125
+Merge Sort       invers          250          7.500             1011
+Heap Sort        invers          250          6.125             3007
+Insertion Sort   aleator        1000        214.208           245163
+Merge Sort       aleator        1000         43.791             8724
+Heap Sort        aleator        1000         31.250            16866
+Insertion Sort   ordonat        1000          0.958              999
+Merge Sort       ordonat        1000         28.000             4932
+Heap Sort        ordonat        1000         31.417            17583
+Insertion Sort   invers         1000        416.875           499500
+Merge Sort       invers         1000         28.750             5044
+Heap Sort        invers         1000         28.125            15965
+Insertion Sort   aleator        4000       2852.292          4042082
+Merge Sort       aleator        4000        216.791            42838
+Heap Sort        aleator        4000        148.375            83537
+Insertion Sort   ordonat        4000          2.708             3999
+Merge Sort       ordonat        4000        105.708            23728
+Heap Sort        ordonat        4000         96.125            86594
+Insertion Sort   invers         4000       3245.083          7998000
+Merge Sort       invers         4000         81.459            24179
+Heap Sort        invers         4000         74.958            80151
+
+Insertion: O(n²) în cazul nefavorabil, O(n) pe date ordonate.
+Merge și Heap: O(n log n) în cazul nefavorabil.
+Timpii depind de calculator, compilare și sarcina sistemului.
+Date sintetice: rezultatele financiare ale profilurilor nu sunt modificate.
+
+Rezultate salvate în experiments/benchmark_results.csv
