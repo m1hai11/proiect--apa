@@ -1,11 +1,13 @@
 #include "casino.hpp"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <set>
 #include <sstream>
@@ -41,6 +43,46 @@ void sameRound(const Round& a, const Round& b) {
     check(a.id == b.id && a.game == b.game && a.playerId == b.playerId && a.details == b.details &&
           a.wager == b.wager && a.payout == b.payout && a.balanceAfter == b.balanceAfter,
           "Resumed simulation must produce the same settlement");
+}
+void testBinarySearch() {
+    const std::vector<Round> empty;
+    check(binarySearchRounds(empty, 1) == nullptr, "Binary Search handles empty history");
+    const auto maximum = std::numeric_limits<std::uint64_t>::max();
+    std::vector<Round> singleton(1); singleton.front().id = maximum;
+    check(binarySearchRounds(singleton, maximum) == &singleton.front(), "Binary Search finds singleton UINT64_MAX");
+    check(binarySearchRounds(singleton, 0) == nullptr, "Binary Search singleton missing lower key");
+    singleton.front().id = 1;
+    check(binarySearchRounds(singleton, maximum) == nullptr, "Binary Search singleton missing upper key");
+
+    std::vector<Round> sparse;
+    for (auto id : {std::uint64_t(1), std::uint64_t(3), std::uint64_t(7), std::uint64_t(10),
+                   std::uint64_t(31), maximum - 1, maximum}) {
+        Round round; round.id = id; sparse.push_back(round);
+    }
+    for (const auto& round : sparse)
+        check(binarySearchRounds(sparse, round.id) == &round, "Binary Search returns original first/middle/last sparse record");
+    for (auto id : {std::uint64_t(0), std::uint64_t(2), std::uint64_t(4), std::uint64_t(6),
+                   std::uint64_t(8), std::uint64_t(11), maximum - 2})
+        check(binarySearchRounds(sparse, id) == nullptr, "Binary Search rejects gaps and lower boundary");
+
+    // Independent linear oracle on many nonconsecutive IDs. Every stored key
+    // and the gaps around it are checked, so arithmetic lookup cannot pass.
+    std::vector<Round> large;
+    std::uint64_t id = 10;
+    for (std::size_t i = 0; i < 1024; ++i) {
+        id += i % 7 + 1;
+        Round round; round.id = id; round.details = "record " + std::to_string(i);
+        large.push_back(std::move(round));
+    }
+    for (std::uint64_t query = 0; query <= large.back().id + 1; ++query) {
+        const auto expected = std::find_if(large.begin(), large.end(),
+            [query](const Round& round) { return round.id == query; });
+        const Round* actual = binarySearchRounds(large, query);
+        check(actual == (expected == large.end() ? nullptr : &*expected),
+              "Binary Search matches independent linear reference on sparse history");
+    }
+    Casino fresh(42);
+    check(fresh.findRoundBinary(1) == nullptr, "Casino Binary Search handles empty session");
 }
 void testRules() {
     for (auto kind : {RouletteBet::Red, RouletteBet::Black, RouletteBet::Even, RouletteBet::Odd}) {
@@ -94,13 +136,18 @@ void testProfilesAndAccounting() {
         balance = balance - r.wager + r.payout; wagered += r.wager; paid += r.payout;
         check(r.balanceAfter == balance && c.currentPlayer().balance == balance, "Ledger conservation");
         check(c.findRound(r.id) && c.findRound(r.id)->details == r.details, "AVL index finds every insertion");
+        check(c.findRoundBinary(r.id) && c.findRoundBinary(r.id)->details == r.details,
+              "Binary Search finds every append despite vector reallocations");
     }
     check(c.currentPlayer().rounds == 500 && c.currentPlayer().wagered == wagered && c.currentPlayer().paid == paid,
           "Aggregated statistics");
     check(c.currentPlayer().wins + c.currentPlayer().losses + c.currentPlayer().pushes == 500, "Outcome partition");
-    for (std::uint64_t idToFind = 1; idToFind <= 500; ++idToFind)
+    for (std::uint64_t idToFind = 1; idToFind <= 500; ++idToFind) {
         check(c.findRound(idToFind)->id == idToFind, "AVL pointers remain valid after vector growth");
+        check(c.findRoundBinary(idToFind) == c.findRound(idToFind), "Binary Search and AVL return the same stored record after growth");
+    }
     check(c.findRound(0) == nullptr && c.findRound(9999) == nullptr, "Absent AVL key");
+    check(c.findRoundBinary(0) == nullptr && c.findRoundBinary(9999) == nullptr, "Absent binary search key");
     const auto ordered = c.historyInOrder();
     check(ordered.size() == 500, "AVL inorder visits all records");
     for (std::size_t i = 0; i < ordered.size(); ++i)
@@ -180,6 +227,13 @@ void testPersistence(const std::filesystem::path& directory) {
     sameRound(a.history().back(), b.history().back());
     for (int i = 0; i < 20; ++i) sameRound(a.playSlots(100), b.playSlots(100));
     check(b.findRound(1) && b.findRound(30), "AVL rebuilt after load");
+    for (const auto& round : b.history())
+        check(b.findRoundBinary(round.id) == &round, "Binary Search preserves every record across save/load and later appends");
+    check(b.findRoundBinary(1)->playerId == 1 && b.findRoundBinary(31)->playerId == id,
+          "Binary Search distinguishes records from different profiles");
+    b.selectPlayer(1);
+    check(b.findRoundBinary(31)->playerId == id, "Binary Search is global; profile visibility belongs to the UI");
+    b.selectPlayer(id);
     a.save(snapshot.string()); b.load(snapshot.string());
     check(b.blackjack().finished && !b.blackjackActive(), "Finished hand restored");
     const auto before = b.currentPlayer().balance; const auto rounds = b.history().size();
@@ -204,6 +258,7 @@ void testPersistence(const std::filesystem::path& directory) {
     Casino fresh(7); fresh.save(snapshot.string()); b.load(snapshot.string());
     check(b.history().empty() && b.currentPlayer().balance == InitialBalance, "Empty session roundtrip");
     check(b.historyInOrder().empty(), "Empty AVL traversal");
+    check(b.findRoundBinary(1) == nullptr, "Binary Search sees empty history after replacing session on load");
     rejects([&]{ b.load((directory / "absent.dat").string()); }, "Missing save reports error");
 }
 void testInvalidSavedPayouts(const std::filesystem::path& directory) {
@@ -271,10 +326,10 @@ int main() {
         ("casino-engine-tests-" + std::to_string(std::random_device{}()));
     try {
         std::filesystem::create_directories(directory);
-        testRules(); testProfilesAndAccounting(); testBlackjack(); testPersistence(directory);
+        testBinarySearch(); testRules(); testProfilesAndAccounting(); testBlackjack(); testPersistence(directory);
         testInvalidSavedPayouts(directory);
         std::filesystem::remove_all(directory);
-        std::cout << "PASS: " << assertions << " assertions; rules, accounting, AVL, blackjack, save/load, CSV.\n";
+        std::cout << "PASS: " << assertions << " assertions; Binary Search, rules, accounting, AVL, blackjack, save/load, CSV.\n";
         return 0;
     } catch (const std::exception& e) {
         std::filesystem::remove_all(directory);

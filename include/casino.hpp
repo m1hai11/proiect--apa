@@ -29,6 +29,10 @@ struct Round {
     std::string playerName, game, details, timestamp;
     Money wager = 0, payout = 0, balanceAfter = 0;
 };
+// Precondiție: ID-urile sunt strict crescătoare. Căutare binară explicită,
+// O(log n) timp și O(1) spațiu auxiliar; nullptr dacă ID-ul nu există.
+// Pointerul returnat rămâne valid numai până la modificarea vectorului.
+const Round* binarySearchRounds(const std::vector<Round>& sortedHistory, std::uint64_t id);
 struct Card {
     int rank = 1; // A=1, J=11, Q=12, K=13
     int suit = 0; // ♠, ♥, ♦, ♣
@@ -61,6 +65,7 @@ public:
     const std::vector<Player>& players() const { return players_; }
     const std::vector<Round>& history() const { return history_; }
     const Round* findRound(std::uint64_t id) const;
+    const Round* findRoundBinary(std::uint64_t id) const;
     std::vector<Round> historyInOrder() const;
     std::vector<Player> leaderboard() const;
     const std::list<std::uint64_t>& recentRoundIds() const { return recent_; }

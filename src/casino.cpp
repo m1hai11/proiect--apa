@@ -243,6 +243,8 @@ Round Casino::settle(Money wager, Money payout, const std::string& game,
     round.id = nextRoundId_; round.playerId = p.id; round.playerName = p.name;
     round.game = game; round.details = details; round.timestamp = nowUTC();
     round.wager = wager; round.payout = payout; round.balanceAfter = balance;
+    // ID-ul următor este monoton; adăugarea la final păstrează vectorul
+    // strict ordonat, precondiția pentru Binary Search, fără resortare.
     history_.push_back(round);
     historyRoot_ = insertHistory(std::move(historyRoot_), round.id, history_.size() - 1);
     recent_.push_front(round.id);
@@ -323,6 +325,22 @@ void Casino::stand() {
     else if (player > dealer) finishBlackjack(blackjack_.wager * 2, "Ai câștigat mâna.");
     else if (player == dealer) finishBlackjack(blackjack_.wager, "Egalitate. Miza se restituie.");
     else finishBlackjack(0, "Dealerul a câștigat mâna.");
+}
+const Round* binarySearchRounds(const std::vector<Round>& sortedHistory, std::uint64_t id) {
+    // Intervalul rămas de cercetat este [left, right). Nu scădem 1 din zero,
+    // iar formula mijlocului evită adunarea a doi indici potențial mari.
+    std::size_t left = 0, right = sortedHistory.size();
+    while (left < right) {
+        const std::size_t middle = left + (right - left) / 2;
+        const Round& round = sortedHistory[middle];
+        if (round.id == id) return &round;
+        if (round.id < id) left = middle + 1;
+        else right = middle;
+    }
+    return nullptr;
+}
+const Round* Casino::findRoundBinary(std::uint64_t id) const {
+    return binarySearchRounds(history_, id);
 }
 const Round* Casino::findRound(std::uint64_t id) const {
     const auto* node = historyRoot_.get();
@@ -450,6 +468,8 @@ void Casino::load(const std::string& path) {
         auto& r = candidate.history_[i];
         require(bool(data >> r.id >> r.playerId >> std::quoted(r.playerName) >> std::quoted(r.game) >> std::quoted(r.details)
                          >> std::quoted(r.timestamp) >> r.wager >> r.payout >> r.balanceAfter), "Rundă incompletă în salvare.");
+        // Verificarea secvenței păstrează și ordinea strict crescătoare
+        // necesară căutării binare după încărcarea unei sesiuni.
         require(r.id == i + 1 && r.playerId >= 1 && r.playerId <= static_cast<int>(calculated.size()), "Identificator de rundă invalid.");
         auto& p = calculated[static_cast<std::size_t>(r.playerId - 1)];
         require(r.playerName == p.name && (r.game == "Ruletă" || r.game == "Sloturi" || r.game == "Blackjack") &&
