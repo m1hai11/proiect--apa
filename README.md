@@ -1,6 +1,6 @@
 # CasinoLab
 
-CasinoLab este un proiect educațional care simulează ruleta europeană, blackjack și sloturi cu trei role. Aplicația păstrează profiluri locale, solduri virtuale, istoricul rundelor și statistici. Include un laborator pentru compararea a trei algoritmi de sortare.
+CasinoLab este un proiect educațional care simulează ruleta europeană, blackjack și sloturi cu trei role. Aplicația păstrează profiluri locale, solduri virtuale, istoricul rundelor și statistici. Proiectul include și un experiment separat pentru compararea a trei algoritmi de sortare.
 
 Fiecare profil începe cu **1 000 de credite virtuale**. Nu există depuneri, retrageri, conturi online sau bani reali.
 
@@ -45,7 +45,7 @@ Ruleta folosește numerele 0–36. Zero pierde pariurile pe culoare și paritate
 
 Blackjack folosește un pachet nou de 52 de cărți, amestecat la fiecare mână. Asul valorează 1 sau 11, după caz. Dealerul se oprește la 17, inclusiv soft 17. Sunt disponibile acțiunile „Mai ia o carte” și „Mă opresc”; nu sunt implementate split, double sau asigurare. La 21, jocul finalizează automat acțiunile dealerului. Un blackjack natural se verifică imediat după împărțirea cărților.
 
-Cât timp o mână de blackjack este activă, nu poți schimba profilul sau începe alt joc. Poți consulta istoricul, statisticile și laboratorul de algoritmi. Închiderea normală a aplicației salvează mâna pentru reluare.
+Cât timp o mână de blackjack este activă, nu poți schimba profilul sau începe alt joc. Poți consulta istoricul și statisticile. Închiderea normală a aplicației salvează mâna pentru reluare.
 
 Sloturile extrag independent câte un simbol pentru fiecare rolă, dintre cinci simboluri echiprobabile. Cele 125 de combinații posibile dau o rată teoretică de returnare de 96%; aceasta nu prezice rezultatul unei sesiuni.
 
@@ -90,7 +90,7 @@ Binary Search este implementat explicit în C++ în `binarySearchRounds`, apelat
 
 ## Laboratorul de algoritmi
 
-În secțiunea **Algoritmi**, apasă **Rulează experimentul**. Sunt comparate implementări proprii pentru Insertion Sort, Merge Sort și Heap Sort, pe aceleași date sintetice. Experimentul folosește trei dimensiuni, trei distribuții și cinci repetări cronometrate. Raportează mediana timpilor și numărul comparațiilor, măsurat separat. Nu modifică soldurile, istoricul sau generatorul jocurilor.
+Din dosarul proiectului, rulează `make benchmark` în Terminal. Sunt comparate implementări proprii pentru Insertion Sort, Merge Sort și Heap Sort, pe aceleași date sintetice. Experimentul folosește trei dimensiuni, trei distribuții și cinci repetări cronometrate. Raportează mediana timpilor și numărul comparațiilor, măsurat separat. Nu modifică soldurile, istoricul sau generatorul jocurilor.
 
 Metoda și analiza sunt explicate în [docs/ALGORITMI.md](docs/ALGORITMI.md). Dosarul `experiments` conține o rulare inclusă cu proiectul. O nouă rulare poate produce alți timpi, în funcție de calculator și de sarcina sistemului.
 

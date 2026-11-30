@@ -14,9 +14,9 @@ build/casino.o: src/casino.cpp include/casino.hpp | build
 build/benchmarks.o: src/benchmarks.cpp include/benchmarks.hpp | build
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(APP)/Contents/MacOS/CasinoLab: src/main.mm src/RouletteWheel.mm src/RouletteWheel.h src/CardSlotViews.mm src/CardSlotViews.h src/CasinoStyle.h src/CasinoStyle.mm src/RouletteBettingBoard.h src/RouletteBettingBoard.mm src/CasinoSlotLever.h src/CasinoSlotLever.mm build/casino.o build/benchmarks.o resources/Info.plist
+$(APP)/Contents/MacOS/CasinoLab: src/main.mm src/RouletteWheel.mm src/RouletteWheel.h src/CardSlotViews.mm src/CardSlotViews.h src/CasinoStyle.h src/CasinoStyle.mm src/RouletteBettingBoard.h src/RouletteBettingBoard.mm src/CasinoSlotLever.h src/CasinoSlotLever.mm build/casino.o resources/Info.plist
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
-	$(CXX) $(CXXFLAGS) -fobjc-arc -framework Cocoa -framework QuartzCore src/main.mm src/RouletteWheel.mm src/CardSlotViews.mm src/CasinoStyle.mm src/RouletteBettingBoard.mm src/CasinoSlotLever.mm build/casino.o build/benchmarks.o -o build/CasinoLab.next
+	$(CXX) $(CXXFLAGS) -fobjc-arc -framework Cocoa -framework QuartzCore src/main.mm src/RouletteWheel.mm src/CardSlotViews.mm src/CasinoStyle.mm src/RouletteBettingBoard.mm src/CasinoSlotLever.mm build/casino.o -o build/CasinoLab.next
 	mv build/CasinoLab.next $@
 	cp resources/Info.plist $(APP)/Contents/Info.plist
 

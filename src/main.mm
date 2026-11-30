@@ -6,7 +6,6 @@
 #import "RouletteBettingBoard.h"
 #import "CasinoSlotLever.h"
 #include "casino.hpp"
-#include "benchmarks.hpp"
 #include <memory>
 #include <sstream>
 #include <iomanip>
@@ -71,9 +70,10 @@ static int rouletteNumber(const casino::Round& round) {
     return input && number>=0 && number<=36?number:-1;
 }
 
+static constexpr NSInteger LobbyPage = 5;
+
 @interface CasinoApp : NSObject <NSApplicationDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate, NSTextFieldDelegate> {
     std::unique_ptr<casino::Casino> _casino;
-    std::vector<casino::bench::Result> _bench;
     std::vector<casino::Round> _rows;
     NSWindow *_window;
     Canvas *_main, *_page;
@@ -83,7 +83,7 @@ static int rouletteNumber(const casino::Round& round) {
     NSTableView *_table;
     NSString *_root, *_statePath, *_wagerText, *_numberText;
     NSInteger _selectedPage, _rouletteKind, _searchAlgorithm;
-    BOOL _benchRunning, _loadFailed, _animating;
+    BOOL _loadFailed, _animating;
     NSTimer *_animationTimer;
     NSButton *_addProfileButton;
     CasinoRouletteWheel *_wheel;
@@ -139,10 +139,10 @@ static int rouletteNumber(const casino::Round& round) {
     label(_side,@"C",NSMakeRect(24,22,36,42),31,0xC9A45C,NSFontWeightBlack);
     _brand=label(_side,@"CASINO / LAB",NSMakeRect(26,74,160,23),16,0xF3F3F3,NSFontWeightBold);
     _brandNote=label(_side,@"PRIVATE PLAY. VIRTUAL CREDITS.",NSMakeRect(26,101,160,31),9,0x9297A1,NSFontWeightMedium);
-    NSArray *titles=@[@"Lobby",@"Ruletă",@"Blackjack",@"Sloturi",@"Istoric",@"Statistici",@"Algoritmi"];
-    const NSInteger pages[]={6,0,1,2,3,4,5};
+    NSArray *titles=@[@"Lobby",@"Ruletă",@"Blackjack",@"Sloturi",@"Istoric",@"Statistici"];
+    const NSInteger pages[]={LobbyPage,0,1,2,3,4};
     _nav=[NSMutableArray array];
-    for(NSInteger i=0;i<7;++i){
+    for(NSUInteger i=0;i<titles.count;++i){
         NSButton *b=button(_side,titles[i],NSMakeRect(16,158+i*49+(i>3?24:0),164,42),self,@selector(navigate:));
         b.tag=pages[i];b.toolTip=titles[i];[b setAccessibilityLabel:titles[i]];[_nav addObject:b];
     }
@@ -169,7 +169,7 @@ static int rouletteNumber(const casino::Round& round) {
     _roundProgress=[[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0,0,150,6)];
     _roundProgress.indeterminate=NO;_roundProgress.minValue=0;_roundProgress.maxValue=1;
     _roundProgress.hidden=YES;[_roundProgress setAccessibilityLabel:@"Progresul animației rundei"];[_main addSubview:_roundProgress];
-    _selectedPage=_casino->blackjackActive()?1:6;
+    _selectedPage=_casino->blackjackActive()?1:LobbyPage;
     __weak CasinoApp *weakSelf=self;
     _keyboardMonitor=[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent*(NSEvent *event){
         CasinoApp *owner=weakSelf;
@@ -184,9 +184,8 @@ static int rouletteNumber(const casino::Round& round) {
     _side.frame=NSMakeRect(0,0,rail,height);_main.frame=NSMakeRect(rail,0,mainWidth,height);
     _brand.hidden=compact;_brandNote.hidden=compact;_sideNote.hidden=compact;
     _sideNote.frame=NSMakeRect(24,height-122,150,94);
-    NSArray *names=@[@"Lobby",@"Ruletă",@"Blackjack",@"Sloturi",@"Istoric",@"Statistici",@"Algoritmi"];
-    NSArray *icons=@[@"▦",@"◉",@"♠",@"7",@"◷",@"▥",@"⌘"];
-    for(NSUInteger i=0;i<_nav.count;++i){_nav[i].frame=NSMakeRect(compact?12:16,158+i*49+(i>3?24:0),compact?52:164,42);_nav[i].title=compact?icons[i]:names[i];}
+    NSArray *icons=@[@"▦",@"◉",@"♠",@"7",@"◷",@"▥"];
+    for(NSUInteger i=0;i<_nav.count;++i){_nav[i].frame=NSMakeRect(compact?12:16,158+i*49+(i>3?24:0),compact?52:164,42);_nav[i].title=compact?icons[i]:_nav[i].accessibilityLabel;}
     _profiles.frame=NSMakeRect(mainWidth-218,27,158,33);_addProfileButton.frame=NSMakeRect(mainWidth-54,27,30,33);
     _soundButton.frame=NSMakeRect(mainWidth-342,27,112,33);
     _sectionLabel.frame=NSMakeRect(24,24,std::max(CGFloat(180),mainWidth-390),30);
@@ -221,7 +220,7 @@ static int rouletteNumber(const casino::Round& round) {
             v.frame=f;
         }
         h=narrow?560:520;
-    }else if(_selectedPage==5){h=540;}else if(_selectedPage==6){h=_page.frame.size.height;}
+    }else if(_selectedPage==LobbyPage){h=_page.frame.size.height;}
     _page.frame=NSMakeRect(0,0,w,std::max(h,_pageScroll.contentSize.height));
 }
 - (void)windowDidResize:(NSNotification*)notification {
@@ -337,8 +336,8 @@ static int rouletteNumber(const casino::Round& round) {
     for(NSView *v in [_page.subviews copy]) [v removeFromSuperview];
     _stake=nil; _number=nil; _search=nil; _table=nil; _result=nil; _bettingBoard=nil; _chips=nil;_gameSurface=nil;_gameControls=nil;
     _tableExtras=nil;_betPreview=nil;_turnCue=nil;_slotPayoutLabels=nil;_slotLever=nil;
-    _sectionLabel.stringValue=@[@"RULETĂ",@"BLACKJACK",@"SLOTURI",@"ISTORIC",@"STATISTICI",@"ALGORITMI",@"LOBBY"][_selectedPage];
-    switch(_selectedPage) { case 0:[self roulettePage];break;case 1:[self blackjackPage];break;case 2:[self slotsPage];break;case 3:[self historyPage];break;case 4:[self statisticsPage];break;case 5:[self algorithmsPage];break;default:[self lobbyPage]; }
+    _sectionLabel.stringValue=@[@"RULETĂ",@"BLACKJACK",@"SLOTURI",@"ISTORIC",@"STATISTICI",@"LOBBY"][_selectedPage];
+    switch(_selectedPage) { case 0:[self roulettePage];break;case 1:[self blackjackPage];break;case 2:[self slotsPage];break;case 3:[self historyPage];break;case 4:[self statisticsPage];break;case LobbyPage:[self lobbyPage];break; }
     [self layoutPage];
 }
 - (void)disableControlsIn:(NSView*)view {
@@ -915,24 +914,6 @@ static int rouletteNumber(const casino::Round& round) {
     NSMutableString*lines=[NSMutableString string];int i=1;for(const auto&player:_casino->leaderboard()){[lines appendFormat:@"%d.  %@\n     Net %@ cr.   ·   %llu runde\n\n",i++,S(player.name),money(player.paid-player.wagered),(unsigned long long)player.rounds];}
     textArea(rank,lines,NSMakeRect(18,76,w-406,205));
 }
-- (void)algorithmsPage {
-    label(_page,@"Laborator de algoritmi",NSMakeRect(0,0,800,36),24,0xFFFFFF,NSFontWeightSemibold);
-    label(_page,@"Insertion Sort · Merge Sort · Heap Sort — aceeași problemă și aceleași date.",NSMakeRect(0,42,900,24),13,0x9297A1);
-    button(_page,_benchRunning?@"Experiment în curs…":@"Rulează experimentul",NSMakeRect(0,82,240,42),self,@selector(runBenchmark:),YES).enabled=!_benchRunning;
-    button(_page,@"Exportă rezultate CSV",NSMakeRect(258,82,220,42),self,@selector(exportBenchmark:)).enabled=!_bench.empty();
-    label(_page,@"Seed 42 · 5 repetări · mediană · 3 dimensiuni",NSMakeRect(0,133,_page.bounds.size.width,22),12,0x9297A1);
-    NSString *t=_bench.empty()?@"Experiment reproductibil\n\nSunt sortate valori sintetice ale rezultatelor nete, în trei distribuții:\naleatoare, deja ordonate și invers ordonate.\n\nDimensiuni: 250, 1 000 și 4 000 de elemente.\nDatele se generează și se copiază înaintea cronometrării.\nRezultatele sunt verificate față de o sortare de referință.\nComparațiile sunt numărate separat de măsurarea timpilor.\n\nInsertion Sort: O(n²) în cazul mediu și defavorabil, O(n) pe date ordonate.\nMerge Sort și Heap Sort: O(n log n) în cazul defavorabil.\n\nTimpii depind de calculator și de compilator. Experimentul susține\nanaliza complexității, fără să înlocuiască demonstrația matematică.":S(casino::bench::describe(_bench));
-    textArea(_page,t,NSMakeRect(0,168,_page.bounds.size.width,356));
-}
-- (void)runBenchmark:(id)sender {
-    (void)sender;if(_benchRunning)return;_benchRunning=YES;[self refresh];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
-        auto result=std::make_shared<std::vector<casino::bench::Result>>();std::string error;
-        try{*result=casino::bench::run(42);}catch(const std::exception&e){error=e.what();}
-        dispatch_async(dispatch_get_main_queue(),^{self->_benchRunning=NO;if(error.empty()){self->_bench=*result;if(!self->_animating)self->_status.stringValue=@"Experiment încheiat. Toate sortările au fost verificate.";}else{[self alert:@"Experimentul a eșuat" detail:S(error)];}if(self->_selectedPage==5)[self refresh];});
-    });
-}
-- (void)exportBenchmark:(id)sender { (void)sender;if(_bench.empty())return;NSSavePanel*p=[NSSavePanel savePanel];p.nameFieldStringValue=@"rezultate_algoritmi.csv";p.directoryURL=[NSURL fileURLWithPath:_root];if([p runModal]==NSModalResponseOK){try{casino::bench::exportCSV(_bench,p.URL.path.UTF8String);_status.stringValue=@"Rezultatele experimentului au fost exportate.";}catch(const std::exception&e){[self alert:@"Exportul a eșuat" detail:S(e.what())];}} }
 @end
 
 int main(int argc, const char *argv[]) {
